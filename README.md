@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:0D1117,55:2E1065,100:8A2BE2&text=Michael%20Brobbey-Frimpong&fontColor=F5F3FF&fontSize=38&fontAlignY=38&desc=software%20developer%20%C2%B7%20TypeScript%20%C2%B7%20product%20builder&descSize=15&descAlignY=58&animation=fadeIn" width="100%" alt="Michael Brobbey-Frimpong" />
+<img src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:0D1117,55:2E1065,100:8A2BE2&text=Michael%20Brobbey-Frimpong&fontColor=F5F3FF&fontSize=38&fontAlignY=38&desc=product-focused%20software%20engineer%20%C2%B7%20TypeScript&descSize=15&descAlignY=58&animation=fadeIn" width="100%" alt="Michael Brobbey-Frimpong" />
 
 <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=15&duration=2800&pause=1200&color=A78BFA&center=true&vCenter=true&width=460&lines=building+useful+web+apps.;learning+by+shipping.;exploring+cloud+skills." alt="Building useful web apps, learning by shipping, exploring cloud skills" />
 
@@ -18,7 +18,7 @@
 ```ts
 const michael = {
   name: "Michael Brobbey-Frimpong",
-  role: "Software developer & product builder",
+  role: "Product-focused software engineer",
   primaryLanguage: "TypeScript",
   exploring: ["web products", "cloud skills"],
   principle: "Build useful things. Keep learning. Ship thoughtfully.",
