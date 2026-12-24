@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import sys
+import tempfile
 
 
 KEEP_CELLS_VISIBLE = "\n.c{animation:none!important}\n"
@@ -13,8 +14,16 @@ def preserve_contributions(path: Path) -> None:
         raise ValueError(f"{path} must contain exactly one SVG style block")
 
     svg = svg.replace("</style>", f"{KEEP_CELLS_VISIBLE}</style>", 1)
-    path.chmod(path.stat().st_mode | 0o200)
-    path.write_text(svg)
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        delete=False,
+    ) as temporary:
+        temporary.write(svg)
+    Path(temporary.name).replace(path)
 
 
 def main() -> None:
