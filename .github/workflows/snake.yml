@@ -27,12 +27,12 @@ jobs:
             dist/github-contribution-grid-snake-dark.svg?palette=github-dark
 
       - name: Keep contribution squares visible
-        run: python scripts/preserve_contributions.py dist/github-contribution-grid-snake.svg dist/github-contribution-grid-snake-dark.svg
+        run: python scripts/preserve_contributions.py dist processed
 
       - name: Publish contribution snake
         uses: crazy-max/ghaction-github-pages@v3.1.0
         with:
           target_branch: output
-          build_dir: dist
+          build_dir: processed
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
