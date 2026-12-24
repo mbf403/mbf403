@@ -5,36 +5,138 @@ import re
 import sys
 
 
-PRESERVE_CONTRIBUTIONS = (
-    "\n.c{animation:none!important}"
-    ".s{clip-path:url(#snake-empty-cells)!important}"
-    ".u{display:none!important}\n"
-)
-CONTRIBUTION_CELL = re.compile(
-    r'<rect class="c" x="([^"]+)" y="([^"]+)"[^>]*/>'
-)
 SVG_NAMES = (
     "github-contribution-grid-snake.svg",
     "github-contribution-grid-snake-dark.svg",
 )
+CELL_PATTERN = re.compile(
+    r'<rect class="(?P<classes>c(?: [^"]+)?)" '
+    r'x="(?P<x>[0-9.]+)" y="(?P<y>[0-9.]+)"(?P<rest>[^>]*/>)'
+)
+
+
+def grid_cells(svg: str) -> list[tuple[str, int, int]]:
+    return [
+        (
+            match.group("classes"),
+            int(float(match.group("x"))),
+            int(float(match.group("y"))),
+        )
+        for match in CELL_PATTERN.finditer(svg)
+    ]
+
+
+def snake_route(cells: list[tuple[str, int, int]]) -> list[tuple[int, int]]:
+    columns = sorted({x for _, x, _ in cells})
+    rows = sorted({y for _, _, y in cells})
+
+    route = []
+    for row_index, y in enumerate(rows):
+        row_columns = columns if row_index % 2 == 0 else reversed(columns)
+        route.extend((x - 2, y - 2) for x in row_columns)
+
+    x, y = route[-1]
+    first_x, first_y = route[0]
+    return_path = []
+
+    def append_line(end_x: int, end_y: int) -> None:
+        nonlocal x, y
+        while x != end_x or y != end_y:
+            if x != end_x:
+                x += 16 if end_x > x else -16
+            else:
+                y += 16 if end_y > y else -16
+            return_path.append((x, y))
+
+    append_line(x, y + 16)
+    append_line(first_x - 16, y)
+    append_line(first_x - 16, first_y)
+    append_line(first_x, first_y)
+    return route + return_path
+
+
+def animation_css(
+    cells: list[tuple[str, int, int]], route: list[tuple[int, int]]
+) -> str:
+    path_steps = len(route) - 1
+    route_indexes = {}
+    for index, (x, y) in enumerate(route):
+        route_indexes.setdefault((x + 2, y + 2), index)
+    empty_cells = [
+        (x, y, route_indexes[(x, y)])
+        for classes, x, y in cells
+        if classes == "c"
+    ]
+    if len(empty_cells) == 0 or len(route_indexes) < len(cells):
+        raise ValueError("Contribution graph route does not cover every cell")
+
+    rules = [
+        ".c{animation:none!important}",
+        ".s{clip-path:url(#snake-empty-cells)!important}",
+        ".u{display:none!important}",
+    ]
+
+    for index, (_, _, path_index) in enumerate(empty_cells):
+        start = path_index / path_steps * 100
+        end = (path_index + 1) / path_steps * 100
+        rules.append(
+            f"@keyframes eat-empty-{index}{{"
+            f"0%,{start:.5f}%{{fill:var(--c1)}}"
+            f"{end:.5f}%,100%{{fill:var(--ce)}}}}"
+        )
+        rules.append(
+            f".empty-{index}{{fill:var(--c1);"
+            f"animation:eat-empty-{index} 29300ms linear infinite!important}}"
+        )
+
+    for segment in range(4):
+        keyframes = []
+        for step in range(path_steps + 1):
+            position_index = step - segment
+            if position_index < 0:
+                x = route[0][0] + position_index * 16
+                y = route[0][1]
+            else:
+                x, y = route[position_index]
+            percentage = step / path_steps * 100
+            keyframes.append(
+                f"{percentage:.5f}%{{transform:translate({x}px,{y}px)}}"
+            )
+        rules.append(f"@keyframes move-snake-{segment}{{{''.join(keyframes)}}}")
+        rules.append(
+            f".s.s{segment}{{animation:move-snake-{segment} "
+            "29300ms linear infinite!important}"
+        )
+
+    return "\n" + "\n".join(rules) + "\n"
 
 
 def preserve_contributions(source: Path, destination: Path) -> None:
     svg = source.read_text()
-    if svg.count("</style>") != 1:
-        raise ValueError(f"{source} must contain exactly one SVG style block")
-    if svg.count("</svg>") != 1:
-        raise ValueError(f"{source} must contain exactly one SVG root element")
+    if svg.count("</style>") != 1 or svg.count("</svg>") != 1:
+        raise ValueError(f"{source} must contain one SVG style block and root")
 
-    empty_cells = CONTRIBUTION_CELL.findall(svg)
-    if not empty_cells:
-        raise ValueError(f"{source} contains no empty contribution cells")
+    cells = grid_cells(svg)
+    if not cells:
+        raise ValueError(f"{source} contains no contribution cells")
+    route = snake_route(cells)
+    css = animation_css(cells, route)
+    empty_indexes = iter(range(sum(classes == "c" for classes, _, _ in cells)))
+
+    def add_empty_class(match: re.Match[str]) -> str:
+        if match.group("classes") != "c":
+            return match.group(0)
+        return match.group(0).replace(
+            'class="c"', f'class="c empty-{next(empty_indexes)}"', 1
+        )
+
+    svg = CELL_PATTERN.sub(add_empty_class, svg)
+    svg = svg.replace("</style>", f"{css}</style>", 1)
 
     clip_path = "".join(
-        f"M{x} {y}h12v12h-12z" for x, y in empty_cells
-    )
-    svg = svg.replace(
-        "</style>", f"{PRESERVE_CONTRIBUTIONS}</style>", 1
+        f"M{x} {y}h12v12h-12z"
+        for classes, x, y in cells
+        if classes == "c"
     )
     svg = svg.replace(
         "</svg>",
