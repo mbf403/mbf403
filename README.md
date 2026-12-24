@@ -48,6 +48,20 @@ I enjoy taking an idea from rough sketch to a clear, useful experience—and get
 
 <br/>
 
+### <samp>~/contributions</samp>
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mbf403/mbf403/output/github-contribution-grid-snake-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/mbf403/mbf403/output/github-contribution-grid-snake.svg" />
+  <img alt="A snake moving across my GitHub contribution graph" src="https://raw.githubusercontent.com/mbf403/mbf403/output/github-contribution-grid-snake.svg" />
+</picture>
+
+</div>
+
+<br/>
+
 ### <samp>~/stack</samp>
 
 <div align="center">
