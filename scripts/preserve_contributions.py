@@ -13,6 +13,7 @@ def preserve_contributions(path: Path) -> None:
         raise ValueError(f"{path} must contain exactly one SVG style block")
 
     svg = svg.replace("</style>", f"{KEEP_CELLS_VISIBLE}</style>", 1)
+    path.chmod(path.stat().st_mode | 0o200)
     path.write_text(svg)
 
 
