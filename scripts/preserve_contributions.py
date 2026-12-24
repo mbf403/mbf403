@@ -10,7 +10,7 @@ SVG_NAMES = (
     "github-contribution-grid-snake-dark.svg",
 )
 BAIT_SPACING = 7
-ANIMATION_DURATION_MS = 300_000
+ANIMATION_DURATION_MS = 120_000
 EAT_FADE_STEPS = 6
 CELL_PATTERN = re.compile(
     r'<rect class="(?P<classes>c(?: [^"]+)?)" '
