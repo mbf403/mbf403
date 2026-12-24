@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 
 from pathlib import Path
+import re
 import sys
 
 
-KEEP_CELLS_VISIBLE = "\n.c{animation:none!important}\n"
+PRESERVE_CONTRIBUTIONS = (
+    "\n.c{animation:none!important}"
+    ".s{clip-path:url(#snake-empty-cells)!important}"
+    ".u{display:none!important}\n"
+)
+CONTRIBUTION_CELL = re.compile(
+    r'<rect class="c" x="([^"]+)" y="([^"]+)"[^>]*/>'
+)
 SVG_NAMES = (
     "github-contribution-grid-snake.svg",
     "github-contribution-grid-snake-dark.svg",
@@ -15,8 +23,28 @@ def preserve_contributions(source: Path, destination: Path) -> None:
     svg = source.read_text()
     if svg.count("</style>") != 1:
         raise ValueError(f"{source} must contain exactly one SVG style block")
+    if svg.count("</svg>") != 1:
+        raise ValueError(f"{source} must contain exactly one SVG root element")
 
-    svg = svg.replace("</style>", f"{KEEP_CELLS_VISIBLE}</style>", 1)
+    empty_cells = CONTRIBUTION_CELL.findall(svg)
+    if not empty_cells:
+        raise ValueError(f"{source} contains no empty contribution cells")
+
+    clip_path = "".join(
+        f"M{x} {y}h12v12h-12z" for x, y in empty_cells
+    )
+    svg = svg.replace(
+        "</style>", f"{PRESERVE_CONTRIBUTIONS}</style>", 1
+    )
+    svg = svg.replace(
+        "</svg>",
+        (
+            '<defs><clipPath id="snake-empty-cells" '
+            'clipPathUnits="userSpaceOnUse">'
+            f'<path d="{clip_path}"/></clipPath></defs></svg>'
+        ),
+        1,
+    )
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(svg)
 
