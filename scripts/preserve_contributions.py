@@ -9,6 +9,7 @@ SVG_NAMES = (
     "github-contribution-grid-snake.svg",
     "github-contribution-grid-snake-dark.svg",
 )
+BAIT_SPACING = 7
 CELL_PATTERN = re.compile(
     r'<rect class="(?P<classes>c(?: [^"]+)?)" '
     r'x="(?P<x>[0-9.]+)" y="(?P<y>[0-9.]+)"(?P<rest>[^>]*/>)'
@@ -55,20 +56,31 @@ def snake_route(cells: list[tuple[str, int, int]]) -> list[tuple[int, int]]:
     return route + return_path
 
 
+def animation_bait_cells(
+    cells: list[tuple[str, int, int]], route: list[tuple[int, int]]
+) -> list[tuple[int, int, int]]:
+    route_indexes = {}
+    for index, (x, y) in enumerate(route):
+        route_indexes.setdefault((x + 2, y + 2), index)
+
+    if any((x, y) not in route_indexes for _, x, y in cells):
+        raise ValueError("Contribution graph route does not cover every cell")
+
+    bait_cells = [
+        (x, y, route_indexes[(x, y)])
+        for classes, x, y in cells
+        if classes == "c" and route_indexes[(x, y)] % BAIT_SPACING == 0
+    ]
+    if not bait_cells:
+        raise ValueError("Contribution graph has no zero-contribution bait cells")
+    return bait_cells
+
+
 def animation_css(
     cells: list[tuple[str, int, int]], route: list[tuple[int, int]]
 ) -> str:
     path_steps = len(route) - 1
-    route_indexes = {}
-    for index, (x, y) in enumerate(route):
-        route_indexes.setdefault((x + 2, y + 2), index)
-    empty_cells = [
-        (x, y, route_indexes[(x, y)])
-        for classes, x, y in cells
-        if classes == "c"
-    ]
-    if len(empty_cells) == 0 or len(route_indexes) < len(cells):
-        raise ValueError("Contribution graph route does not cover every cell")
+    bait_cells = animation_bait_cells(cells, route)
 
     rules = [
         ".c{animation:none!important}",
@@ -76,7 +88,7 @@ def animation_css(
         ".u{display:none!important}",
     ]
 
-    for index, (_, _, path_index) in enumerate(empty_cells):
+    for index, (_, _, path_index) in enumerate(bait_cells):
         start = path_index / path_steps * 100
         end = (path_index + 1) / path_steps * 100
         rules.append(
@@ -121,13 +133,16 @@ def preserve_contributions(source: Path, destination: Path) -> None:
         raise ValueError(f"{source} contains no contribution cells")
     route = snake_route(cells)
     css = animation_css(cells, route)
-    empty_indexes = iter(range(sum(classes == "c" for classes, _, _ in cells)))
+    selected_bait = animation_bait_cells(cells, route)
+    bait_indexes = iter(range(len(selected_bait)))
+    bait_positions = {(x, y) for x, y, _ in selected_bait}
 
     def add_empty_class(match: re.Match[str]) -> str:
-        if match.group("classes") != "c":
+        position = (int(float(match.group("x"))), int(float(match.group("y"))))
+        if match.group("classes") != "c" or position not in bait_positions:
             return match.group(0)
         return match.group(0).replace(
-            'class="c"', f'class="c empty-{next(empty_indexes)}"', 1
+            'class="c"', f'class="c empty-{next(bait_indexes)}"', 1
         )
 
     svg = CELL_PATTERN.sub(add_empty_class, svg)
