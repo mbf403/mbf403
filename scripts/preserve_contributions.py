@@ -10,6 +10,8 @@ SVG_NAMES = (
     "github-contribution-grid-snake-dark.svg",
 )
 BAIT_SPACING = 7
+ANIMATION_DURATION_MS = 120_000
+EAT_FADE_STEPS = 3
 CELL_PATTERN = re.compile(
     r'<rect class="(?P<classes>c(?: [^"]+)?)" '
     r'x="(?P<x>[0-9.]+)" y="(?P<y>[0-9.]+)"(?P<rest>[^>]*/>)'
@@ -90,7 +92,7 @@ def animation_css(
 
     for index, (_, _, path_index) in enumerate(bait_cells):
         start = path_index / path_steps * 100
-        end = (path_index + 1) / path_steps * 100
+        end = min(path_index + EAT_FADE_STEPS, path_steps) / path_steps * 100
         rules.append(
             f"@keyframes eat-empty-{index}{{"
             f"0%,{start:.5f}%{{fill:var(--c1)}}"
@@ -98,7 +100,7 @@ def animation_css(
         )
         rules.append(
             f".empty-{index}{{fill:var(--c1);"
-            f"animation:eat-empty-{index} 29300ms linear infinite!important}}"
+            f"animation:eat-empty-{index} {ANIMATION_DURATION_MS}ms linear infinite!important}}"
         )
 
     for segment in range(4):
@@ -117,7 +119,7 @@ def animation_css(
         rules.append(f"@keyframes move-snake-{segment}{{{''.join(keyframes)}}}")
         rules.append(
             f".s.s{segment}{{animation:move-snake-{segment} "
-            "29300ms linear infinite!important}"
+            f"{ANIMATION_DURATION_MS}ms linear infinite!important}}"
         )
 
     return "\n" + "\n".join(rules) + "\n"
