@@ -10,8 +10,8 @@ SVG_NAMES = (
     "github-contribution-grid-snake-dark.svg",
 )
 BAIT_SPACING = 7
-ANIMATION_DURATION_MS = 120_000
-EAT_FADE_STEPS = 3
+ANIMATION_DURATION_MS = 300_000
+EAT_FADE_STEPS = 6
 CELL_PATTERN = re.compile(
     r'<rect class="(?P<classes>c(?: [^"]+)?)" '
     r'x="(?P<x>[0-9.]+)" y="(?P<y>[0-9.]+)"(?P<rest>[^>]*/>)'
@@ -95,11 +95,12 @@ def animation_css(
         end = min(path_index + EAT_FADE_STEPS, path_steps) / path_steps * 100
         rules.append(
             f"@keyframes eat-empty-{index}{{"
-            f"0%,{start:.5f}%{{fill:var(--c1)}}"
-            f"{end:.5f}%,100%{{fill:var(--ce)}}}}"
+            f"0%,{start:.5f}%{{fill:var(--c1);transform:scale(1);opacity:1}}"
+            f"{end:.5f}%,100%{{fill:var(--ce);transform:scale(.1);opacity:0}}}}"
         )
         rules.append(
-            f".empty-{index}{{fill:var(--c1);"
+            f".empty-{index}{{fill:var(--c1);transform-box:fill-box;"
+            "transform-origin:center;"
             f"animation:eat-empty-{index} {ANIMATION_DURATION_MS}ms linear infinite!important}}"
         )
 
@@ -143,9 +144,10 @@ def preserve_contributions(source: Path, destination: Path) -> None:
         position = (int(float(match.group("x"))), int(float(match.group("y"))))
         if match.group("classes") != "c" or position not in bait_positions:
             return match.group(0)
-        return match.group(0).replace(
+        animated_bait = match.group(0).replace(
             'class="c"', f'class="c empty-{next(bait_indexes)}"', 1
         )
+        return match.group(0) + animated_bait
 
     svg = CELL_PATTERN.sub(add_empty_class, svg)
     svg = svg.replace("</style>", f"{css}</style>", 1)
